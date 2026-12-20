@@ -74,6 +74,7 @@ static class Program
     static string logPath = System.IO.Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "PeekHoverSelect", "peek-hover.log");
+    static DateTime lastMetrics = DateTime.MinValue;
     static DateTime lastLog = DateTime.MinValue;
 
     [STAThread]
@@ -138,6 +139,21 @@ static class Program
         return new Rectangle(r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top);
     }
 
+    static void RefreshMetrics()
+    {
+        if ((DateTime.Now - lastMetrics).TotalMilliseconds < 1000) return;
+        lastMetrics = DateTime.Now;
+        screenW = Native.GetSystemMetrics(0);
+        screenH = Native.GetSystemMetrics(1);
+        int dpi = 96;
+        IntPtr dc = Native.GetDC(IntPtr.Zero);
+        try { dpi = Native.GetDeviceCaps(dc, 88); } catch { }
+        Native.ReleaseDC(IntPtr.Zero, dc);
+        float scale = dpi / 96f;
+        cardH = (int)Math.Round(149.3f * scale);
+        titleH = (int)Math.Round(32.7f * scale);
+    }
+
     static void Worker()
     {
         Rectangle hoverCard = Rectangle.Empty;
@@ -152,6 +168,7 @@ static class Program
         while (true)
         {
             Thread.Sleep(60);
+            RefreshMetrics();
             try
             {
                 Native.POINT cp;
